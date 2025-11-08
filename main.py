@@ -1,6 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Body
 from pydantic import BaseModel
-from database import load_data, save_data
+from database import load_data, save_data, update_habit
 from ai_analysis import analyze_habit
 from fastapi import HTTPException
 
@@ -75,6 +75,22 @@ def reset_habits():
     """
     Deletes all habits (resets the database).
     """
-    save_data([])  # overwrite with empty list
+    save_data([])  # overwrite w empty list
     return {"message": "All habits have been cleared."}
 
+@app.put("/update/{old_name}")
+def update_habit_route(
+    old_name: str,
+    new_name: str = Body(None),
+    new_description: str = Body(None),
+    new_date: str = Body(None)
+):
+    """
+    Updates an existing habit's name, description, or date.
+    Only provided fields will be changed.
+    """
+    success = update_habit(old_name, new_name, new_description, new_date)
+    if success:
+        return {"message": f"Habit '{old_name}' updated successfully."}
+    else:
+        raise HTTPException(status_code=404, detail=f"Habit '{old_name}' not found.")
