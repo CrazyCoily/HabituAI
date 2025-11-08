@@ -7,31 +7,30 @@ def analyze_habit(entry):
     based on its long-term effect on discipline, productivity, and focus.
     """
 
-# prompt
+    # prompt
     prompt = f"""
-You are an AI habit analyst.
-Your task is to classify a daily habit based on its long-term impact
-on discipline, productivity, and focus.
+    You are an AI habit analyst.
+    Your task is to classify a daily habit based on its long-term impact
+    on discipline, productivity, and focus.
 
-Habit name: {entry['name']}
-Habit description: {entry['description']}
+    Habit name: {entry['name']}
+    Habit description: {entry['description']}
 
-Respond ONLY with one word:
-- 'good' if it supports long-term discipline/productivity
-- 'bad' if it weakens discipline or wastes time
+    Respond ONLY with one word:
+    - 'good' if it supports long-term discipline/productivity
+    - 'bad' if it weakens discipline or wastes time
     """
 
-# ollama
+    # ollama
     try:
         response = ollama.chat(model="llama3", messages=[
             {"role": "system", "content": "You are a concise AI classifier."},
             {"role": "user", "content": prompt}
         ])
 
-        # Extract text output from the model response
-        ai_text = response['message']['content'].strip().lower()
+        ai_text = response.get("message", {}).get("content", "").strip().lower()
 
-# classification
+        # classify
         if "good" in ai_text:
             return "good"
         elif "bad" in ai_text:

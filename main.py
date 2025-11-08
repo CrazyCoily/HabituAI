@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from database import load_data, save_data
 from ai_analysis import analyze_habit
+from fastapi import HTTPException
 
 app = FastAPI()
 
@@ -51,17 +52,29 @@ def get_habits():
     data = load_data()
     return {"habits": data}
 
-@app.post("/log")
-def log_habit(entry: HabitEntry):
-    # load current habits
-    # append new habit entry
-    # run AI analysis (call analyze_habit)
-    # save updated list
-    # return success + AI feedback
-    pass
 
-# endpoint to fetch all habits
-@app.get("/habits")
-def get_habits():
-    # load and return data from database
-    pass
+# DELETE endpoint to remove a habit by name
+@app.delete("/delete/{habit_name}")
+def delete_habit(habit_name: str):
+    """
+    Deletes a habit by its name.
+    """
+    data = load_data()
+    updated_data = [habit for habit in data if habit["name"].lower() != habit_name.lower()]
+
+    if len(updated_data) == len(data):
+        raise HTTPException(status_code=404, detail=f"Habit '{habit_name}' not found")
+
+    save_data(updated_data)
+    return {"message": f"Habit '{habit_name}' deleted successfully."}
+
+
+# POST endpoint to reset (delete all habits)
+@app.post("/reset")
+def reset_habits():
+    """
+    Deletes all habits (resets the database).
+    """
+    save_data([])  # overwrite with empty list
+    return {"message": "All habits have been cleared."}
+

@@ -1,7 +1,7 @@
 import json
 import os
 
-DATA_PATH = os.path.join(os.path.dirname(__file__), "../data/habits.json")
+DATA_PATH = os.path.join(os.path.dirname(__file__), "data/habits.json")
 
 
 def load_data():
