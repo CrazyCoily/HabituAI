@@ -5,7 +5,7 @@ from ai_analysis import analyze_habit
 
 app = FastAPI()
 
-# define habit model
+# habit model
 class HabitEntry(BaseModel):
     name: str
     description: str

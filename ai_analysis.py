@@ -21,9 +21,7 @@ Respond ONLY with one word:
 - 'bad' if it weakens discipline or wastes time
     """
 
-    # -------------------------------
-    # 2️⃣ Send to local Ollama model
-    # -------------------------------
+# ollama
     try:
         response = ollama.chat(model="llama3", messages=[
             {"role": "system", "content": "You are a concise AI classifier."},
@@ -33,9 +31,7 @@ Respond ONLY with one word:
         # Extract text output from the model response
         ai_text = response['message']['content'].strip().lower()
 
-        # -------------------------------
-        # 3️⃣ Basic normalization
-        # -------------------------------
+# classification
         if "good" in ai_text:
             return "good"
         elif "bad" in ai_text:
@@ -44,6 +40,5 @@ Respond ONLY with one word:
             return "unknown"
 
     except Exception as e:
-        # Fallback in case Ollama isn’t running or errors occur
         print("AI analysis error:", e)
         return "error"
