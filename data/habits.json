@@ -4,5 +4,11 @@
         "description": "For 2 hrs",
         "date": "2025-11-08",
         "ai_feedback": "good"
+    },
+    {
+        "name": "string",
+        "description": "studied for 1 hr",
+        "date": "2025-11-13",
+        "ai_feedback": "good"
     }
 ]

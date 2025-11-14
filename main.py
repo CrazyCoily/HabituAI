@@ -1,96 +1,79 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Body
 from pydantic import BaseModel
-from database import load_data, save_data, update_habit
 from ai_analysis import analyze_habit
 from fastapi import HTTPException
+from sqlite_db import (
+    init_db,
+    insert_habit,
+    get_all_habits,
+    delete_habit_by_name,
+    reset_habits,
+    update_habit
+)
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # startup
+    init_db()
+    yield
+    # shutdown if needed in the future
+
+app = FastAPI(lifespan=lifespan)
 
 # habit model
 class HabitEntry(BaseModel):
     name: str
     description: str
     date: str
-      
 
-# habit log
+# 
 @app.post("/log")
 def log_habit(entry: HabitEntry):
-    """
-    Receives a habit entry, analyzes it with AI,
-    saves it to database, and returns feedback.
-    """
+    ai_feedback = analyze_habit(entry.model_dump())
+    insert_habit(entry.name, entry.description, entry.date, ai_feedback)
 
-
-    data = load_data()  # returns list of dicts
-
-    # Convert entry to dictionary
-    habit_dict = entry.dict()
-
-    # ai_analysis.py
-    ai_feedback = analyze_habit(habit_dict)
-
-    # + ai_feedback
-    habit_dict["ai_feedback"] = ai_feedback
-
-    # save data
-    data.append(habit_dict)
-    save_data(data)
-
-    # response
     return {
         "message": "Habit logged successfully!",
         "ai_feedback": ai_feedback
     }
 
-# get all saved habits
+
+# 
 @app.get("/habits")
 def get_habits():
-    """
-    Returns the list of all logged habits.
-    """
-    data = load_data()
-    return {"habits": data}
+    return {"habits": get_all_habits()}
 
 
-# DELETE endpoint to remove a habit by name
-@app.delete("/delete/{habit_name}")
-def delete_habit(habit_name: str):
-    """
-    Deletes a habit by its name.
-    """
-    data = load_data()
-    updated_data = [habit for habit in data if habit["name"].lower() != habit_name.lower()]
-
-    if len(updated_data) == len(data):
-        raise HTTPException(status_code=404, detail=f"Habit '{habit_name}' not found")
-
-    save_data(updated_data)
-    return {"message": f"Habit '{habit_name}' deleted successfully."}
-
-
-# POST endpoint to reset (delete all habits)
-@app.post("/reset")
-def reset_habits():
-    """
-    Deletes all habits (resets the database).
-    """
-    save_data([])  # overwrite w empty list
-    return {"message": "All habits have been cleared."}
-
+# 
 @app.put("/update/{old_name}")
-def update_habit_route(
-    old_name: str,
-    new_name: str = Body(None),
-    new_description: str = Body(None),
-    new_date: str = Body(None)
-):
-    """
-    Updates an existing habit's name, description, or date.
-    Only provided fields will be changed.
-    """
-    success = update_habit(old_name, new_name, new_description, new_date)
-    if success:
-        return {"message": f"Habit '{old_name}' updated successfully."}
-    else:
-        raise HTTPException(status_code=404, detail=f"Habit '{old_name}' not found.")
+def update_habit_route(old_name: str, updated: HabitEntry):
+    success = update_habit(
+        old_name,
+        updated.name,
+        updated.description,
+        updated.date
+    )
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Habit not found")
+
+    return {"message": "Habit updated successfully."}
+
+
+# 
+@app.delete("/delete/{habit_name}")
+def delete_habit_route(habit_name: str):
+    success = delete_habit_by_name(habit_name)
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Habit not found")
+
+    return {"message": "Habit deleted successfully."}
+
+
+# 
+@app.post("/reset")
+def reset_habits_route():
+    reset_habits()
+    return {"message": "All habits deleted."}
